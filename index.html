@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analisis Data Nilai Siswa</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f0f4f8; margin: 0; padding: 24px; }
+    .box { max-width: 720px; margin: auto; background: #fff; padding: 24px; border-radius: 8px; }
+    h1 { text-align: center; color: #1e3a5f; margin-top: 0; }
+    input { width: 100%; padding: 10px; font-size: 15px; box-sizing: border-box; margin: 8px 0 14px; }
+    button { padding: 10px 18px; font-size: 14px; font-weight: bold; border: none; border-radius: 5px; cursor: pointer; color: #fff; }
+    .btn-analisa { background: #2878b5; }
+    .btn-hapus { background: #d9534f; margin-left: 8px; }
+    pre { background: #1e293b; color: #f8fafc; padding: 16px; border-radius: 6px; overflow-x: auto; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>ANALISIS DATA NILAI SISWA</h1>
+    <label for="nilaiInput">Masukkan nilai siswa (pisahkan dengan koma):</label>
+    <input id="nilaiInput" type="text" placeholder="Contoh: 80, 75, 65, 90, 70" />
+    <div>
+      <button class="btn-analisa" onclick="analisisNilai()">ANALISIS NILAI</button>
+      <button class="btn-hapus" onclick="hapusData()">HAPUS DATA</button>
+    </div>
+    <h3>HASIL PERHITUNGAN</h3>
+    <pre id="hasil">Belum ada data dianalisis.</pre>
+  </div>
+
+  <script>
+    const BATAS_LULUS = 70;
+
+    function analisisNilai() {
+      const raw = document.getElementById("nilaiInput").value.trim();
+      if (!raw) {
+        alert("Masukkan nilai siswa terlebih dahulu!");
+        return;
+      }
+      const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
+      const nilai = parts.map(Number);
+      if (nilai.length === 0 || nilai.some(n => Number.isNaN(n))) {
+        alert("Masukkan angka yang benar dan pisahkan dengan koma!");
+        return;
+      }
+      if (nilai.some(n => n < 0 || n > 100)) {
+        alert("Nilai harus antara 0 sampai 100!");
+        return;
+      }
+
+      const jumlah = nilai.length;
+      const rataRata = nilai.reduce((a, b) => a + b, 0) / jumlah;
+
+      const sorted = [...nilai].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      const nilaiMedian = sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+
+      const freq = new Map();
+      for (const n of nilai) freq.set(n, (freq.get(n) || 0) + 1);
+      const maxFreq = Math.max(...freq.values());
+      const modus = [...freq.entries()].filter(([, c]) => c === maxFreq).map(([v]) => v);
+
+      const tertinggi = Math.max(...nilai);
+      const terendah = Math.min(...nilai);
+
+      const lulus = nilai.filter(n => n >= BATAS_LULUS);
+      const belumLulus = nilai.filter(n => n < BATAS_LULUS);
+      const persenLulus = (lulus.length / jumlah) * 100;
+      const persenBelum = (belumLulus.length / jumlah) * 100;
+
+      let kategori = "Kurang";
+      if (rataRata >= 85) kategori = "Sangat Baik";
+      else if (rataRata >= 75) kategori = "Baik";
+      else if (rataRata >= 65) kategori = "Cukup";
+
+      const teksModus = modus.map(n => String(n)).join(", ");
+      const teksLulus = lulus.length ? lulus.map(n => String(n)).join(", ") : "Tidak ada";
+      const teksBelum = belumLulus.length ? belumLulus.map(n => String(n)).join(", ") : "Tidak ada";
+
+      document.getElementById("hasil").textContent =
+`========================================
+       HASIL ANALISIS NILAI SISWA
+========================================
+
+Jumlah Siswa         : ${jumlah}
+Rata-rata            : ${rataRata.toFixed(2)}
+Median               : ${nilaiMedian.toFixed(2)}
+Modus                : ${teksModus}
+Nilai Tertinggi      : ${tertinggi}
+Nilai Terendah       : ${terendah}
+
+========================================
+           ANALISIS KELULUSAN
+========================================
+
+Batas Kelulusan      : 70
+Siswa Lulus          : ${lulus.length}
+Siswa Belum Lulus    : ${belumLulus.length}
+Persentase Lulus     : ${persenLulus.toFixed(2)}%
+Persentase Belum Lulus: ${persenBelum.toFixed(2)}%
+
+========================================
+          DAFTAR NILAI SISWA
+========================================
+
+Nilai Siswa Lulus:
+${teksLulus}
+
+Nilai Siswa Kurang dari 70:
+${teksBelum}
+
+========================================
+Kategori Rata-rata: ${kategori}
+========================================`;
+    }
+
+    function hapusData() {
+      document.getElementById("nilaiInput").value = "";
+      document.getElementById("hasil").textContent = "Belum ada data dianalisis.";
+    }
+  </script>
+</body>
+</html>
